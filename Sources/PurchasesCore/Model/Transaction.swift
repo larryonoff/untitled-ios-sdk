@@ -35,7 +35,7 @@ public struct Transaction {
   /// A monthly commitment payment is priced per month: `product.price` is the upfront plan.
   public var price: Decimal? {
     #if compiler(>=6.3.2)
-      if #available(iOS 26.4, *), let plan = transaction.billingPlanType, plan != .upFront {
+      if #available(iOS 26.4, macOS 26.4, *), let plan = transaction.billingPlanType, plan != .upFront {
         return product?.subscription?.pricingTerms
           .first { $0.billingPlanType == plan }?
           .billingPrice ?? transaction.price
@@ -46,7 +46,7 @@ public struct Transaction {
 
   public var billingPlanType: Product.SubscriptionInfo.BillingPlanType? {
     #if compiler(>=6.3.2)
-      if #available(iOS 26.4, *) {
+      if #available(iOS 26.4, macOS 26.4, *) {
         return transaction.billingPlanType.map { .init(rawValue: $0.rawValue) }
       }
     #endif
