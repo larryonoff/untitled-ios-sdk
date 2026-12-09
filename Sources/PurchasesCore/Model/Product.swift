@@ -5,6 +5,54 @@ public struct Product {
   public typealias ID = Tagged<Self, String>
 
   public struct SubscriptionInfo {
+    public struct BillingPlanType: RawRepresentable {
+      public let rawValue: String
+
+      @inlinable
+      public init(rawValue: String) {
+        self.rawValue = rawValue
+      }
+
+      public static let monthly = BillingPlanType(rawValue: "MONTHLY")
+      public static let upFront = BillingPlanType(rawValue: "BILLED_UPFRONT")
+    }
+
+    /// The total a billing plan commits the subscriber to.
+    public struct CommitmentInfo {
+      public let price: Decimal
+      public let displayPrice: String
+      public let period: Product.SubscriptionPeriod
+
+      public init(price: Decimal, displayPrice: String, period: Product.SubscriptionPeriod) {
+        self.price = price
+        self.displayPrice = displayPrice
+        self.period = period
+      }
+    }
+
+    /// The price of each payment and the commitment of a billing plan.
+    public struct PricingTerms {
+      public let billingPlanType: BillingPlanType
+      public let billingPrice: Decimal
+      public let billingDisplayPrice: String
+      public let billingPeriod: Product.SubscriptionPeriod
+      public let commitmentInfo: CommitmentInfo
+
+      public init(
+        billingPlanType: BillingPlanType,
+        billingPrice: Decimal,
+        billingDisplayPrice: String,
+        billingPeriod: Product.SubscriptionPeriod,
+        commitmentInfo: CommitmentInfo
+      ) {
+        self.billingPlanType = billingPlanType
+        self.billingPrice = billingPrice
+        self.billingDisplayPrice = billingDisplayPrice
+        self.billingPeriod = billingPeriod
+        self.commitmentInfo = commitmentInfo
+      }
+    }
+
     public var introductoryOffer: Product.SubscriptionOffer?
     public var promotionalOffers: [Product.SubscriptionOffer]
     public var winBackOffers: [Product.SubscriptionOffer]
@@ -12,13 +60,18 @@ public struct Product {
     public var subscriptionPeriod: Product.SubscriptionPeriod
     public var isEligibleForIntroOffer: Bool
 
+    /// The billing plan this product is sold with, such as yearly billed monthly.
+    /// `nil` when the provider doesn't select one; `Product.price` is the commitment total.
+    public var pricingTerms: PricingTerms?
+
     package init(
       introductoryOffer: Product.SubscriptionOffer?,
       promotionalOffers: [Product.SubscriptionOffer],
       winBackOffers: [Product.SubscriptionOffer],
       subscriptionGroupID: String,
       subscriptionPeriod: Product.SubscriptionPeriod,
-      isEligibleForIntroOffer: Bool
+      isEligibleForIntroOffer: Bool,
+      pricingTerms: PricingTerms? = nil
     ) {
       self.introductoryOffer = introductoryOffer
       self.promotionalOffers = promotionalOffers
@@ -26,6 +79,7 @@ public struct Product {
       self.subscriptionGroupID = subscriptionGroupID
       self.subscriptionPeriod = subscriptionPeriod
       self.isEligibleForIntroOffer = isEligibleForIntroOffer
+      self.pricingTerms = pricingTerms
     }
   }
 
@@ -254,6 +308,21 @@ extension Product.SubscriptionInfo: Codable {}
 extension Product.SubscriptionInfo: Equatable {}
 extension Product.SubscriptionInfo: Hashable {}
 extension Product.SubscriptionInfo: Sendable {}
+
+extension Product.SubscriptionInfo.BillingPlanType: Codable {}
+extension Product.SubscriptionInfo.BillingPlanType: Equatable {}
+extension Product.SubscriptionInfo.BillingPlanType: Hashable {}
+extension Product.SubscriptionInfo.BillingPlanType: Sendable {}
+
+extension Product.SubscriptionInfo.CommitmentInfo: Codable {}
+extension Product.SubscriptionInfo.CommitmentInfo: Equatable {}
+extension Product.SubscriptionInfo.CommitmentInfo: Hashable {}
+extension Product.SubscriptionInfo.CommitmentInfo: Sendable {}
+
+extension Product.SubscriptionInfo.PricingTerms: Codable {}
+extension Product.SubscriptionInfo.PricingTerms: Equatable {}
+extension Product.SubscriptionInfo.PricingTerms: Hashable {}
+extension Product.SubscriptionInfo.PricingTerms: Sendable {}
 
 extension Product.SubscriptionOffer: Codable {}
 extension Product.SubscriptionOffer: Equatable {}

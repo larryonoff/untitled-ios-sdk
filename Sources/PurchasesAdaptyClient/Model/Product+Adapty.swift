@@ -67,8 +67,63 @@ extension Product.SubscriptionInfo {
       winBackOffers: winBackOffers,
       subscriptionGroupID: subscriptionGroupID,
       subscriptionPeriod: subscriptionPeriod,
-      isEligibleForIntroOffer: paywallProduct?.subscriptionOffer?.offerType == .introductory
+      isEligibleForIntroOffer: paywallProduct?.subscriptionOffer?.offerType == .introductory,
+      pricingTerms: product.subscriptionPricingTerms.flatMap(PricingTerms.init)
     )
+  }
+}
+
+extension Product.SubscriptionInfo.PricingTerms {
+  package init?(_ terms: AdaptySubscriptionPricingTerms) {
+    guard
+      let billingPeriod = Product.SubscriptionPeriod(terms.billingPeriod),
+      let commitmentPeriod = Product.SubscriptionPeriod(terms.commitmentInfo.period)
+    else {
+      return nil
+    }
+
+    self.init(
+      billingPlanType: .init(terms.billingPlan),
+      billingPrice: terms.billingPrice,
+      billingDisplayPrice: terms.localizedBillingPrice,
+      billingPeriod: billingPeriod,
+      commitmentInfo: .init(
+        price: terms.commitmentInfo.price,
+        displayPrice: terms.commitmentInfo.localizedPrice,
+        period: commitmentPeriod
+      )
+    )
+  }
+}
+
+extension Product.SubscriptionInfo.BillingPlanType {
+  package init(_ billingPlan: AdaptySubscriptionBillingPlan) {
+    switch billingPlan {
+    case .monthly:
+      self = .monthly
+    case .upFront:
+      self = .upFront
+    default:
+      self = .init(rawValue: billingPlan.rawValue)
+    }
+  }
+}
+
+extension [Product] {
+  /// Keeps the first row of each product and billing plan. A monthly row the storefront doesn't
+  /// offer falls back to upfront, which duplicates the upfront row of the same product.
+  package func uniquingBillingPlans() -> [Product] {
+    var seen: Set<[String?]> = []
+    return filter {
+      seen.insert([$0.id.rawValue, $0.subscription?.pricingTerms?.billingPlanType.rawValue]).inserted
+    }
+  }
+}
+
+extension AdaptyPaywallProduct {
+  /// The billing plan Adapty selected for this paywall row; upfront when it selected none.
+  var billingPlanType: Product.SubscriptionInfo.BillingPlanType {
+    subscriptionPricingTerms.map { .init($0.billingPlan) } ?? .upFront
   }
 }
 

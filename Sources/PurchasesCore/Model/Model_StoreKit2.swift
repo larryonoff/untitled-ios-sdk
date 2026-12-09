@@ -27,12 +27,8 @@ extension Product.SubscriptionInfo {
     self.promotionalOffers = subscription.promotionalOffers
       .compactMap { .init($0) }
 
-    if #available(iOS 18.0, *) {
-      self.winBackOffers = subscription.winBackOffers
-        .compactMap { .init($0) }
-    } else {
-      self.winBackOffers = []
-    }
+    self.winBackOffers = subscription.winBackOffers
+      .compactMap { .init($0) }
 
     self.subscriptionGroupID = subscription.subscriptionGroupID
 
@@ -66,11 +62,10 @@ extension Product.SubscriptionOffer.OfferType {
       self = .introductory
     } else if value == .promotional {
       self = .promotional
-    } else if #available(iOS 18.0, *), value == .winBack {
+    } else if value == .winBack {
       self = .winBack
     } else {
-      reportIssue("Product.SubscriptionOffer.OfferType.(@unknown default, rawValue: \(value.rawValue))")
-      self = .introductory
+      self = .init(rawValue: value.rawValue)
     }
   }
 }

@@ -14,7 +14,7 @@ extension Paywall {
       audienceName: flow.placement.audienceName,
       variationID: flow.variationId,
       variationName: flow.variationName,
-      products: products?.compactMap { DuckPurchasesCore.Product($0) } ?? [],
+      products: products?.compactMap { DuckPurchasesCore.Product($0) }.uniquingBillingPlans() ?? [],
       remoteConfigString: flow.remoteConfigs.jsonString()
     )
   }

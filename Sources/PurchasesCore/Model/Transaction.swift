@@ -31,8 +31,26 @@ public struct Transaction {
     transaction.id
   }
 
+  /// The list price of the plan the transaction bills, or what it charged.
+  /// A monthly commitment payment is priced per month: `product.price` is the upfront plan.
   public var price: Decimal? {
-    product?.price ?? transaction.price
+    #if compiler(>=6.3.2)
+      if #available(iOS 26.4, *), let plan = transaction.billingPlanType, plan != .upFront {
+        return product?.subscription?.pricingTerms
+          .first { $0.billingPlanType == plan }?
+          .billingPrice ?? transaction.price
+      }
+    #endif
+    return product?.price ?? transaction.price
+  }
+
+  public var billingPlanType: Product.SubscriptionInfo.BillingPlanType? {
+    #if compiler(>=6.3.2)
+      if #available(iOS 26.4, *) {
+        return transaction.billingPlanType.map { .init(rawValue: $0.rawValue) }
+      }
+    #endif
+    return nil
   }
 
   /// What the user paid: 0 for a free trial, the offer price under an offer.

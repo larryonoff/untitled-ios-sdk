@@ -310,17 +310,9 @@ final class PurchasesClientImpl: Sendable {
           return nil
         }
 
-        var paywall = Paywall(flow, products: nil)
-
-        if let adaptyProducts = try await Self.adaptyProducts(for: flow) {
-          let productsByID = Dictionary(
-            adaptyProducts.map { ($0.vendorProductId, $0) },
-            uniquingKeysWith: { first, _ in first }
-          )
-
-          paywall.products = (flow.paywalls.first?.vendorProductIds ?? [])
-            .compactMap { productsByID[$0].flatMap { .init($0) } }
-        }
+        // Adapty returns the rows of the paywall we present in their configured order, one per
+        // product and billing plan.
+        let paywall = Paywall(flow, products: try await Self.adaptyProducts(for: flow))
 
         // Cache write is co-located with assembly (no `await` in between), so a
         // subscriber's cancellation cannot strand a successfully fetched paywall.
@@ -348,14 +340,23 @@ final class PurchasesClientImpl: Sendable {
         """
       )
 
+      let plan = request.product.subscription?.pricingTerms?.billingPlanType ?? .upFront
       guard
         let flow = try await Self.adaptyFlow(by: request.paywallID),
-        let products = try await Self.adaptyProducts(for: flow),
-        let product = products
-          .first(where: { $0.vendorProductId == request.product.id.rawValue })
+        let product = try await Self.adaptyProducts(for: flow).first(where: {
+          $0.vendorProductId == request.product.id.rawValue && $0.billingPlanType == plan
+        })
       else {
         // Not a programmer error: the product can legitimately be unavailable
         // (no network, not approved yet), so this must not trap in debug.
+        logger.error(
+          """
+          purchases.purchase product-unavailable | \
+          paywall_id: \(request.paywallID, privacy: .public) \
+          product_id: \(request.product.id, privacy: .public) \
+          billing_plan: \(plan.rawValue, privacy: .public)
+          """
+        )
         throw PurchasesError.productUnavailable
       }
 
@@ -562,11 +563,13 @@ final class PurchasesClientImpl: Sendable {
     try await Adapty.getFlow(placementId: id.rawValue)
   }
 
+  /// The rows of the paywall we present: `getPaywallProducts(flow:)` returns the products of
+  /// every paywall the flow carries.
   private static func adaptyProducts(
     for flow: AdaptyFlow
-  ) async throws -> [AdaptyPaywallProduct]? {
-    try await Adapty
-      .getPaywallProducts(flow: flow)
+  ) async throws -> [AdaptyPaywallProduct] {
+    guard let paywall = flow.paywalls.first else { return [] }
+    return try await Adapty.getPaywallProducts(paywall: paywall)
   }
 
   @discardableResult
