@@ -32,9 +32,27 @@ public struct ContentWidth: Hashable, Sendable {
   /// leading label and trailing value stop looking related.
   public static let form = Self(maximum: 480)
 
+  /// A cap of `width` points at every text size; `.infinity` leaves the column
+  /// the full width it is offered.
+  public static func fixed(_ width: CGFloat) -> Self {
+    Self(.fixed(width))
+  }
+
+  /// The column's width in a container `containerWidth` wide at
+  /// `dynamicTypeSize`: the cap, or the container where it is narrower.
+  @MainActor
+  public func resolved(
+    inContainerWidth containerWidth: CGFloat,
+    dynamicTypeSize: DynamicTypeSize = .large
+  ) -> CGFloat {
+    guard containerWidth.isFinite, containerWidth > 0 else { return 0 }
+    return min(containerWidth, maximum(for: dynamicTypeSize))
+  }
+
   private enum Maximum: Hashable, Sendable {
     case readable
     case scaled(CGFloat)
+    case fixed(CGFloat)
   }
 }
 
@@ -122,6 +140,7 @@ private extension ContentWidth {
     switch maximum {
     case .readable: Self.readableWidth(for: dynamicTypeSize)
     case let .scaled(maximum): Self.scaled(maximum, for: dynamicTypeSize)
+    case let .fixed(width): width.isNaN ? .infinity : max(0, width)
     }
   }
 

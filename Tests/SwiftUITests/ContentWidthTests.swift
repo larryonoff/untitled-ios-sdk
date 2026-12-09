@@ -22,6 +22,16 @@ struct ContentWidthTests {
     }
   }
 
+  @Test
+  func `a fixed cap resolves without scaling and never past its container`() {
+    #expect(ContentWidth.fixed(440).resolved(inContainerWidth: 1000, dynamicTypeSize: .accessibility5) == 440)
+    #expect(ContentWidth.fixed(440).resolved(inContainerWidth: 300) == 300)
+    #expect(ContentWidth.fixed(.infinity).resolved(inContainerWidth: 1000) == 1000)
+    #expect(ContentWidth.form.resolved(inContainerWidth: 0) == 0)
+    #expect(ContentWidth.fixed(440) == .fixed(440))
+    #expect(ContentWidth.fixed(440) != ContentWidth(maximum: 440))
+  }
+
   private func checkColumn(width: Double, isRightToLeft: Bool, scale: Double, alignment: HorizontalAlignment, textSize: DynamicTypeSize) async throws {
     let measured = ColumnFrameProbe.Storage()
     let host = UIHostingController(rootView:
