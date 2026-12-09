@@ -141,8 +141,8 @@ let package = Package(
       from: "2.11.2"
     ),
     .package(
-      url: "https://github.com/pointfreeco/xctest-dynamic-overlay",
-      from: "1.13.1"
+      url: "https://github.com/pointfreeco/swift-issue-reporting",
+      from: "2.0.0"
     )
   ],
   targets: [
@@ -1140,7 +1140,7 @@ extension Target.Dependency {
 
     static let issueReporting = product(
       name: "IssueReporting",
-      package: "xctest-dynamic-overlay"
+      package: "swift-issue-reporting"
     )
 
     static let customDump = product(
