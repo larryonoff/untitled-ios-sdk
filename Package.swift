@@ -86,7 +86,7 @@ let package = Package(
   dependencies: [
     .package(
       url: "https://github.com/adaptyteam/AdaptySDK-iOS",
-      from: "4.3.2"
+      from: "4.6.1"
     ),
     .package(
       url: "https://github.com/appmetrica/appmetrica-sdk-ios",
